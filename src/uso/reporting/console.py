@@ -1,11 +1,11 @@
-"""Console reporting for solved optimization results."""
+"""Console-oriented result presentation."""
 
 from __future__ import annotations
 
 from gurobipy import GRB
 
-from .artifacts import ModelArtifacts
-from .utils import value
+from ..analysis.metrics import extract_summary_metrics
+from ..core.types import ModelArtifacts
 
 
 def print_scenario_results(artifacts: ModelArtifacts) -> None:
@@ -63,32 +63,30 @@ def print_scenario_results(artifacts: ModelArtifacts) -> None:
 
 
 def print_summary(artifacts: ModelArtifacts) -> None:
-    model = artifacts.model
+    metrics = extract_summary_metrics(artifacts)
     variables = artifacts.variables
-    expressions = artifacts.expressions
-    renewable = artifacts.config.renewable
 
     print(variables["n_wt"].VarName, " = ", variables["n_wt"].X)
     print(variables["s_shc"].VarName, " = ", variables["s_shc"].X)
     print(variables["using_tsk"].VarName, " = ", variables["using_tsk"].X)
-    print("volume_TSK =", round(value(expressions["volume_tsk"])))
+    print("volume_TSK =", round(metrics["volume_tsk"]))
 
     print("\nCost analysis")
-    print("Obj= %.3f" % model.objVal)
-    print("cost1 =", round(value(expressions["cost1"])))
-    print("cost2 =", round(value(expressions["cost2"])))
-    print("cost3 =", round(value(expressions["cost3"])))
-    print("investment_factor =", round(renewable.investment_factor(), 4))
-    print("GWP_100 =", round(value(expressions["gwp_100"])))
-    print("background_process_GWP =", round(value(expressions["gwp_back"])))
-    print("direct_process_GWP =", round(value(expressions["gwp_real"])))
-    print("GWP_SHC =", round(value(expressions["gwp_shc"])))
-    print("GWP_WT =", round(value(expressions["gwp_wt"])))
-    print("GWP_TSK =", round(value(expressions["gwp_tsk"])))
-    print("GWP_e =", round(value(expressions["gwp_e"])))
-    print("GWP_water =", round(value(expressions["gwp_water"])))
-    print("GWP_fuel =", round(value(expressions["gwp_fuel"])))
-    print("fuel_year =", round(value(expressions["fuel_year"])))
+    print("Obj= %.3f" % metrics["objective"])
+    print("cost1 =", round(metrics["cost1"]))
+    print("cost2 =", round(metrics["cost2"]))
+    print("cost3 =", round(metrics["cost3"]))
+    print("investment_factor =", round(metrics["investment_factor"], 4))
+    print("GWP_100 =", round(metrics["gwp_100"]))
+    print("background_process_GWP =", round(metrics["gwp_back"]))
+    print("direct_process_GWP =", round(metrics["gwp_real"]))
+    print("GWP_SHC =", round(metrics["gwp_shc"]))
+    print("GWP_WT =", round(metrics["gwp_wt"]))
+    print("GWP_TSK =", round(metrics["gwp_tsk"]))
+    print("GWP_e =", round(metrics["gwp_e"]))
+    print("GWP_water =", round(metrics["gwp_water"]))
+    print("GWP_fuel =", round(metrics["gwp_fuel"]))
+    print("fuel_year =", round(metrics["fuel_year"]))
 
 
 def print_results(artifacts: ModelArtifacts) -> None:

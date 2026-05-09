@@ -1,4 +1,4 @@
-"""Shared result containers for built and solved models."""
+"""Shared data containers passed across the package."""
 
 from __future__ import annotations
 
@@ -8,7 +8,16 @@ from typing import Any
 import gurobipy as gp
 
 from .config import ModelConfig
-from .scenarios import ScenarioData
+
+
+@dataclass(frozen=True)
+class ScenarioData:
+    scenarios: tuple[tuple[float, float], ...]
+    probabilities: tuple[float, ...]
+
+    @property
+    def count(self) -> int:
+        return len(self.probabilities)
 
 
 @dataclass

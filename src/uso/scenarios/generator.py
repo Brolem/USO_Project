@@ -1,20 +1,9 @@
-"""Scenario expansion for stochastic solar radiation and wind power inputs."""
+"""Scenario generation for joint solar radiation and wind power uncertainty."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-from .config import ScenarioParams
-
-
-@dataclass(frozen=True)
-class ScenarioData:
-    scenarios: tuple[tuple[float, float], ...]
-    probabilities: tuple[float, ...]
-
-    @property
-    def count(self) -> int:
-        return len(self.probabilities)
+from ..core.types import ScenarioData
+from ..data.parameters import ScenarioParams
 
 
 def create_scenarios(params: ScenarioParams) -> ScenarioData:

@@ -4,48 +4,84 @@
 
 本项目面向工业公用工程能源系统的低碳优化调度问题，综合考虑风电、太阳能集热和储热水箱等设备，在不确定的太阳辐射和风电出力场景下，建立两阶段随机规划模型。
 
-模型同时关注以下两类目标：
+模型重点关注两类指标：
 
 - 年化总成本 `TAC`
 - 全球变暖潜值 `GWP`
 
-当前工程化版本使用 `Gurobi` 建模与求解，并将原始单文件脚本整理为更清晰的包结构，便于后续维护、扩展和测试。
+当前仓库同时保留三种形态的代码：
 
-## 项目结构
+- 原始脚本版：用于保留最初写法
+- 单文件重构版：用于学习“脚本如何先整理清楚”
+- 工程化目录版：用于长期维护、扩展实验和结果分析
+
+## 当前目录结构
 
 ```text
 USO_Project/
+├─ README.md
+├─ code_map.md
+├─ environment.yml
+├─ .gitignore
+├─ git_workflow.md
 ├─ main.py
 ├─ MOO_tssp.py
 ├─ MOO_tssp_refactored.py
-├─ code_map.md
-├─ environment.yml
-├─ README.md
-└─ uso_model/
-   ├─ __init__.py
-   ├─ artifacts.py
-   ├─ config.py
-   ├─ constraints.py
-   ├─ expressions.py
-   ├─ results.py
-   ├─ scenarios.py
-   ├─ solver.py
-   ├─ utils.py
-   └─ variables.py
+├─ outputs/
+│  └─ .gitkeep
+└─ src/
+   └─ uso/
+      ├─ __init__.py
+      ├─ core/
+      │  ├─ config.py
+      │  └─ types.py
+      ├─ data/
+      │  └─ parameters.py
+      ├─ scenarios/
+      │  └─ generator.py
+      ├─ model/
+      │  └─ builder.py
+      ├─ analysis/
+      │  └─ metrics.py
+      ├─ reporting/
+      │  └─ console.py
+      └─ experiments/
+         └─ single_run.py
 ```
 
 各文件职责说明见 [code_map.md](D:/Users/Desktop/Internship%20Preparation/USO_Project/code_map.md)。
 
-## 文件说明
+## 三种代码形态
 
-- [MOO_tssp.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/MOO_tssp.py)：原始脚本，保留不动，用于对照。
-- [MOO_tssp_refactored.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/MOO_tssp_refactored.py)：单文件重构版，是从脚本到工程化结构的过渡版本。
-- [main.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/main.py)：工程化版本入口。
-- [uso_model](D:/Users/Desktop/Internship%20Preparation/USO_Project/uso_model)：工程化后的核心模型包。
+### 1. 原始脚本版
+
+[MOO_tssp.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/MOO_tssp.py)
+
+保留原始脚本写法，不做修改，用来对照工程化前后的差异。
+
+### 2. 单文件重构版
+
+[MOO_tssp_refactored.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/MOO_tssp_refactored.py)
+
+把原始全局脚本整理成函数、数据类和清晰入口，但仍保持单文件实现，适合学习第一步重构。
+
+### 3. 工程化目录版
+
+[main.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/main.py) + [src/uso](D:/Users/Desktop/Internship%20Preparation/USO_Project/src/uso)
+
+按职责分层：
+
+- `core`：顶层配置和共享数据结构
+- `data`：静态参数
+- `scenarios`：随机场景生成
+- `model`：Gurobi 建模和求解
+- `analysis`：成本与排放指标汇总
+- `reporting`：结果输出
+- `experiments`：实验运行入口
 
 ## 环境准备
 
-项目依赖写在 [environment.yml](D:/Users/Desktop/Internship%20Preparation/USO_Project/environment.yml) 中，主要包括：
+依赖定义在 [environment.yml](D:/Users/Desktop/Internship%20Preparation/USO_Project/environment.yml) 中，主要包括：
 
 - `python 3.10`
 - `gurobipy`
@@ -61,9 +97,9 @@ conda activate gurobi_env
 
 ## 运行方式
 
-### 1. 运行工程化版本
+### 1. 运行工程化目录版
 
-推荐使用新的包结构入口：
+推荐使用当前主入口：
 
 ```powershell
 python main.py
@@ -71,15 +107,11 @@ python main.py
 
 ### 2. 运行单文件重构版
 
-如果需要查看单文件实现：
-
 ```powershell
 python MOO_tssp_refactored.py
 ```
 
-### 3. 运行原始脚本
-
-如果需要和旧代码对照：
+### 3. 运行原始脚本版
 
 ```powershell
 python MOO_tssp.py
@@ -95,14 +127,29 @@ python MOO_tssp.py
 - `cost1`、`cost2`、`cost3`
 - `GWP_100` 及相关排放分项
 
+后续如果要导出表格、日志或图表，建议统一写入 [outputs](D:/Users/Desktop/Internship%20Preparation/USO_Project/outputs) 目录。
+
+## 参数修改入口
+
+如果要修改默认参数，优先从 [src/uso/data/parameters.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/src/uso/data/parameters.py) 入手。
+
+如果要修改求解级别的配置，例如：
+
+- `epsilon`
+- `big_m`
+- 模型名称
+- 默认时间段设置
+
+优先从 [src/uso/core/config.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/src/uso/core/config.py) 入手。
+
 ## 注意事项
 
 - 运行本项目需要本机可用的 `Gurobi` 授权。
-- 当前输出方式为控制台打印，尚未拆分为文件保存、图表绘制或实验批处理接口。
-- 模型默认参数直接写在 [uso_model/config.py](D:/Users/Desktop/Internship%20Preparation/USO_Project/uso_model/config.py) 中，如需修改场景、成本或设备参数，可从该文件入手。
+- 当前结果输出方式仍以控制台打印为主。
+- `main.py` 为了支持直接运行，会把 `src/` 加入 `sys.path`，这是为了在未打包安装前保持使用简单。
 
 ## 后续建议
 
-- 增加 `tests/` 目录，对场景生成、模型构建和关键表达式做基本测试。
-- 增加结果导出模块，将求解结果保存为 `csv` 或 `xlsx`。
-- 增加多组 `epsilon` 扫描入口，用于生成成本与排放之间的 Pareto 前沿。
+- 增加 `tests/` 目录，对场景生成、模型构建和指标计算做基本测试。
+- 在 `experiments/` 下增加 `epsilon` 扫描、敏感性分析等脚本。
+- 在 `reporting/` 或后续导出模块中增加 `csv/xlsx` 结果保存。
