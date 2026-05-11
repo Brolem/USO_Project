@@ -11,7 +11,7 @@ SRC_DIR = PROJECT_ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from uso.experiments.single_run import run
+from src.uso.experiments.single_run import run
 
 
 def main() -> None:

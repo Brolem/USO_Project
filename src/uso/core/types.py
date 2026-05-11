@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import gurobipy as gp
@@ -27,3 +28,12 @@ class ModelArtifacts:
     scenarios: ScenarioData
     variables: dict[str, Any]
     expressions: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ExportArtifacts:
+    output_dir: Path
+    workbook_path: Path
+    dashboard_image_path: Path
+    scenario_image_path: Path
+    payload_path: Path

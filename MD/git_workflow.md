@@ -137,7 +137,7 @@ fix: handle zero remaining storage energy
 
 ### 原则 3：文档单独提交
 
-`README.md`、`code_map.md`、学习记录，最好单独提交。
+`README.md`、`MD/code_map.md`、学习记录，最好单独提交。
 
 这样以后查看提交历史时，你能立刻看出：
 

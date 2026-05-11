@@ -22,7 +22,7 @@ class PriceParams:
     fuel: float = 1600
     water: float = 15
     electricity: float = 3
-    exchange_rate: float = 6.5
+    exchange_rate: float = 6.5 # 美元汇率
     carbon_tax_usd_per_ton: float = 10
 
     @property

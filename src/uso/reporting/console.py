@@ -5,7 +5,7 @@ from __future__ import annotations
 from gurobipy import GRB
 
 from ..analysis.metrics import extract_summary_metrics
-from ..core.types import ModelArtifacts
+from ..core.types import ExportArtifacts, ModelArtifacts
 
 
 def print_scenario_results(artifacts: ModelArtifacts) -> None:
@@ -89,10 +89,26 @@ def print_summary(artifacts: ModelArtifacts) -> None:
     print("fuel_year =", round(metrics["fuel_year"]))
 
 
-def print_results(artifacts: ModelArtifacts) -> None:
+def print_export_paths(export_artifacts: ExportArtifacts) -> None:
+    print("\nExported artifacts")
+    print("Workbook =", export_artifacts.workbook_path)
+    print("Dashboard Image =", export_artifacts.dashboard_image_path)
+    print("Scenario Image =", export_artifacts.scenario_image_path)
+    print("Payload JSON =", export_artifacts.payload_path)
+
+
+def print_results(
+    artifacts: ModelArtifacts,
+    include_scenario_details: bool = False,
+    export_artifacts: ExportArtifacts | None = None,
+) -> None:
     if artifacts.model.Status != GRB.OPTIMAL:
         print(f"Optimization finished with status {artifacts.model.Status}.")
         return
 
-    print_scenario_results(artifacts)
+    if include_scenario_details:
+        print_scenario_results(artifacts)
+
     print_summary(artifacts)
+    if export_artifacts is not None:
+        print_export_paths(export_artifacts)
