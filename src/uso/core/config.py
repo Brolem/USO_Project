@@ -1,4 +1,4 @@
-"""Top-level runtime configuration for the optimization workflow."""
+"""顶层运行配置。"""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from ..data.parameters import (
 
 @dataclass(frozen=True)
 class ModelConfig:
+    """把一次实验需要的顶层控制参数集中到一个对象里。"""
+
     name: str = "SUS-TS-SO"
     periods: tuple[str, str] = ("daytime", "nighttime")
     epsilon: float = 2758570.84210526

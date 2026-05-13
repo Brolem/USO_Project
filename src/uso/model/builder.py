@@ -1,4 +1,7 @@
-"""Gurobi model construction and optimization entry points."""
+"""Gurobi 建模主流程。
+
+负责创建变量、构造辅助表达式、添加约束并执行求解。
+"""
 
 from __future__ import annotations
 
@@ -18,6 +21,8 @@ def _slice_sum(
     end: int,
     count: int,
 ) -> dict[int, Any]:
+    """对连续设备切片按场景求和。"""
+
     return {
         scenario: gp.quicksum(values[index, scenario] for index in range(start, end))
         for scenario in range(count)
@@ -33,10 +38,13 @@ def _add_variables(
     config: ModelConfig,
     scenarios: ScenarioData,
 ) -> dict[str, Any]:
+    """创建一阶段设计变量和二阶段场景变量。"""
+
     utility = config.utility
     periods = config.periods
     scenario_count = scenarios.count
 
+    # 二阶段运行变量：每个场景下的燃料、蒸汽、电力和储热相关决策。
     f_fuel = model.addVars(
         periods,
         range(utility.boiler_count),
@@ -109,6 +117,7 @@ def _add_variables(
         name="UsingMotor",
     )
 
+    # 一阶段设计变量：风机数量、集热面积以及蓄热水箱是否配置和配置规模。
     return {
         "f_fuel": f_fuel,
         "f_boiler": f_boiler,
@@ -134,6 +143,8 @@ def _build_expressions(
     scenarios: ScenarioData,
     variables: dict[str, Any],
 ) -> dict[str, Any]:
+    """集中构造可复用的流量、成本和排放表达式。"""
+
     utility = config.utility
     renewable = config.renewable
     emission = config.emission
@@ -154,6 +165,8 @@ def _build_expressions(
     using_tsk = variables["using_tsk"]
     size_tsk = variables["size_tsk"]
 
+    # 这些辅助表达式对应原脚本中的热工关系。
+    # 先集中构造出来，后续约束和结果提取都可以直接复用。
     f_in = {
         (period, turbine, scenario): (
             utility.a_st[turbine] * f_ext[period, turbine, scenario]
@@ -213,6 +226,8 @@ def _build_expressions(
     }
     volume_tsk = size_tsk * renewable.tsk_volume_per_item
 
+    # 年化成本和年化排放按场景概率加权，
+    # 因为一阶段设计面对的是期望运行水平，而不是某单个场景。
     wp_energy = gp.quicksum(
         scenarios.probabilities[scenario]
         * n_wt
@@ -249,6 +264,7 @@ def _build_expressions(
         for scenario in range(scenario_count)
     )
 
+    # 背景过程排放包括 SHC、WT、TSK、购电、工业水和燃料链条排放。
     gwp_shc = emission.weighted_gwp(emission.shc) * s_shc
     gwp_wt = emission.weighted_gwp(emission.wind) * wp_energy
     gwp_tsk = using_tsk * emission.weighted_gwp(emission.tsk) * size_tsk
@@ -259,6 +275,7 @@ def _build_expressions(
     gwp_real = 3.667 * 0.75 * fuel_year * emission.gwp_co2
     gwp_100 = (gwp_back + gwp_real) / 1000
 
+    # 成本项按“投资年化 + 运行成本 + 碳税成本”拆开，便于后续分析与导出。
     size = n_wt * renewable.wind_rated_power
     cost1 = (
         renewable.investment_factor()
@@ -351,6 +368,8 @@ def _add_constraints(
     variables: dict[str, Any],
     expressions: dict[str, Any],
 ) -> None:
+    """添加工艺、储热、排放与电平衡约束。"""
+
     utility = config.utility
     renewable = config.renewable
     periods = config.periods
@@ -382,6 +401,7 @@ def _add_constraints(
     tsk_ls_sum = expressions["tsk_ls_sum"]
     q_shc = expressions["q_shc"]
 
+    # SHC 白天收集的热量需要在“直接供低压蒸汽”和“给蓄热水箱充热”之间分配。
     for scenario in range(scenario_count):
         model.addConstr(
             q_shc[scenario] >= steam_ene[scenario] + tsk_ene[scenario],
@@ -399,6 +419,7 @@ def _add_constraints(
     model.addConstr(tsk_ls_sum <= config.big_m * using_tsk, name="z_TSK")
     model.addConstr(expressions["gwp_100"] <= config.epsilon, name="epsilon_GWP")
 
+    # 锅炉约束：用原脚本中的仿射锅炉效率关系，把燃料流量映射为蒸汽产量。
     for period in periods:
         for boiler in range(utility.boiler_count):
             for scenario in range(scenario_count):
@@ -413,6 +434,7 @@ def _add_constraints(
                     name=f"boilerModel[{period},{boiler},{scenario}]",
                 )
 
+    # 蒸汽网络平衡：分别在 SS、HS、MS 三个压力等级上满足工艺蒸汽需求。
     for period in periods:
         for scenario in range(scenario_count):
             model.addConstr(
@@ -455,6 +477,7 @@ def _add_constraints(
                 name=f"MS_balance[{period},{scenario}]",
             )
 
+    # LS 平衡区分昼夜：白天可直接使用 SHC 供汽，夜间则由 TSK 放热补充。
     for scenario in range(scenario_count):
         model.addConstr(
             (
@@ -475,6 +498,7 @@ def _add_constraints(
             name=f"LS_balance_nighttime[{scenario}]",
         )
 
+    # 设备运行上下限：蒸汽轮机进汽、抽汽、排汽，以及减温减压阀和锅炉上限。
     for period in periods:
         for turbine in range(utility.extraction_turbine_count):
             for scenario in range(scenario_count):
@@ -522,6 +546,8 @@ def _add_constraints(
                     name=f"boilerSteamFlowUpper[{period},{boiler},{scenario}]",
                 )
 
+    # TSK 约束：白天充热、考虑热损失后保留剩余能量，夜间按剩余能量放热供汽。
+    # max_ 约束用于保证扣除损失后的可用能量不为负。
     for scenario in range(scenario_count):
         model.addConstr(
             steam_ene[scenario] == shc_ls[scenario] * renewable.ls_generation_heat,
@@ -555,6 +581,7 @@ def _add_constraints(
             tsk_ls[scenario] <= utility.demand_sh[2],
             name=f"tsk_ls_upper[{scenario}]",
         )
+        # 电平衡：风机发电和购电共同覆盖电机用电。
         model.addConstr(
             n_wt * scenarios.scenarios[scenario][1] + p_e_imp[scenario]
             >= sum_motor_power[scenario],
@@ -563,6 +590,8 @@ def _add_constraints(
 
 
 def build_model(config: ModelConfig | None = None) -> ModelArtifacts:
+    """构建完整模型，但不立即求解。"""
+
     resolved_config = config or ModelConfig()
     scenarios = create_scenarios(resolved_config.scenario)
     model = gp.Model(resolved_config.name)
@@ -576,6 +605,8 @@ def build_model(config: ModelConfig | None = None) -> ModelArtifacts:
 
 
 def optimize_model(config: ModelConfig | None = None) -> ModelArtifacts:
+    """构建并求解模型，返回完整结果对象。"""
+
     artifacts = build_model(config)
     artifacts.model.optimize()
     return artifacts

@@ -1,4 +1,4 @@
-"""Metric extraction for cost and lifecycle-impact summaries."""
+"""汇总指标提取层。"""
 
 from __future__ import annotations
 

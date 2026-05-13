@@ -83,7 +83,20 @@ refactor: separate data scenario model analysis and reporting layers
 docs: document project structure and usage
 ```
 
-### 6. 新实验入口或新分析功能
+### 6. 注释迁移与文档同步
+
+当你把原始脚本或单文件重构版里的领域注释迁移到工程化文件时，建议单独提交一次。
+
+这类提交本质上属于“可读性增强”和“知识迁移”，不应该混到功能修改里。
+
+提交信息建议：
+
+```text
+docs: migrate domain comments into engineered modules
+refactor: improve domain comments across engineered code
+```
+
+### 7. 新实验入口或新分析功能
 
 以后如果加：
 
@@ -102,7 +115,7 @@ feat: export optimization results to csv
 feat: add lifecycle emission summary
 ```
 
-### 7. 纯修复单独提交
+### 8. 纯修复单独提交
 
 如果只是修 bug，不要和结构调整混在一起。
 
@@ -137,7 +150,7 @@ fix: handle zero remaining storage energy
 
 ### 原则 3：文档单独提交
 
-`README.md`、`MD/code_map.md`、学习记录，最好单独提交。
+`README.md`、`docs/code_map.md`、学习记录，最好单独提交。
 
 这样以后查看提交历史时，你能立刻看出：
 
@@ -192,6 +205,7 @@ fix: correct storage energy loss calculation
 4. `docs: add project readme and code map`
 5. `refactor: reorganize package into domain-oriented structure`
 6. `docs: add engineering notes for refactoring process`
+7. `docs: migrate domain comments into engineered modules`
 
 这样以后回头看历史，你能非常清楚地看到项目是怎样一步步演化的。
 

@@ -18,7 +18,7 @@ USO_Project/
 ├─ environment.yml
 ├─ main.py
 ├─ .gitignore
-├─ MD/
+├─ docs/
 │  ├─ code_map.md
 │  ├─ git_workflow.md
 │  └─ 工程化重构笔记.md
@@ -54,7 +54,7 @@ USO_Project/
          └─ single_run.py
 ```
 
-各文件职责见 [MD/code_map.md](MD/code_map.md)。
+各文件职责见 [docs/code_map.md](docs/code_map.md)。
 
 ## 工程化结果输出
 
@@ -93,7 +93,7 @@ USO_Project/
 
 依赖定义在 [environment.yml](environment.yml) 中，主要包括：
 
-- `python 3.10`
+- `python 3.13`
 - `gurobipy`
 - `openpyxl`
 - `matplotlib`

@@ -1,4 +1,4 @@
-"""Console-oriented result presentation."""
+"""控制台结果输出。"""
 
 from __future__ import annotations
 

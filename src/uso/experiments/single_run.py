@@ -1,4 +1,4 @@
-"""Default experiment entry point for a single optimization run."""
+"""默认单次实验入口。"""
 
 from __future__ import annotations
 

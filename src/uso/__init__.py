@@ -1,4 +1,4 @@
-"""Top-level package exports for the engineered utility system project."""
+"""工程化包的顶层导出入口。"""
 
 from .core.config import ModelConfig
 from .experiments.single_run import run

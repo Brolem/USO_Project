@@ -3,13 +3,7 @@ __pycache__/
 *.pyo
 *.pyd
 
-.pytest_cache/
-.mypy_cache/
-
-.DS_Store
-Thumbs.db
-
-node_modules/
 outputs/
 
 *.pdf
+.vscode/

@@ -1,4 +1,8 @@
-"""Pure-Python workbook and figure builders for optimization results."""
+"""纯 Python 的工作簿和图像构建模块。
+
+这里不依赖 Excel 软件或 Node 运行时，直接使用 openpyxl 和 matplotlib
+生成工作簿与图像结果。
+"""
 
 from __future__ import annotations
 
@@ -69,6 +73,8 @@ def _autofit_columns(sheet) -> None:
 
 
 def _build_dashboard_sheet(workbook: Workbook, payload: dict[str, Any]) -> None:
+    """构建结果总览工作表。"""
+
     dashboard = workbook.active
     dashboard.title = "Dashboard"
     dashboard.sheet_view.showGridLines = False
@@ -120,6 +126,8 @@ def _build_dashboard_sheet(workbook: Workbook, payload: dict[str, Any]) -> None:
         dashboard.cell(row=row, column=6).fill = VALUE_FILL
         dashboard.cell(row=row, column=6).font = VALUE_FONT
 
+    # 把图表源数据和图表都放在同一张表里，
+    # 这样工作簿离开 Python 环境后仍然是自包含的。
     cost_table = [["Cost Component", "Value"]] + [
         [row["metric"], row["value"]] for row in payload["dashboard"]["cost_breakdown"]
     ]
@@ -200,6 +208,8 @@ def _build_table_sheet(workbook: Workbook, title: str, rows: list[dict[str, Any]
 
 
 def build_workbook(payload: dict[str, Any], workbook_path: Path) -> None:
+    """写出完整 Excel 工作簿，包括总览和各类明细表。"""
+
     workbook = Workbook()
     _build_dashboard_sheet(workbook, payload)
     _build_table_sheet(workbook, "SummaryMetrics", payload["summary_metrics"])
@@ -222,6 +232,8 @@ def _render_metric_table(ax, title: str, rows: list[list[Any]]) -> None:
 
 
 def render_dashboard_figure(payload: dict[str, Any], image_path: Path) -> None:
+    """渲染独立的总览图像。"""
+
     summary = payload["summary_metrics"]
     design = payload["design_summary"]
     summary_map = {row["metric"]: row for row in summary}
@@ -244,6 +256,8 @@ def render_dashboard_figure(payload: dict[str, Any], image_path: Path) -> None:
         ["TSK_volume", design_map["TSK_volume"]["value"], design_map["TSK_volume"]["unit"]],
     ]
 
+    # 图像版 Dashboard 沿用工作簿总览的逻辑：
+    # 上方先放摘要表，再放最适合快速阅读的四张图。
     fig = plt.figure(figsize=(18, 12), constrained_layout=True)
     grid = fig.add_gridspec(3, 2, height_ratios=[1.1, 1.2, 1.2])
 
@@ -306,6 +320,8 @@ def render_dashboard_figure(payload: dict[str, Any], image_path: Path) -> None:
 
 
 def render_scenario_overview_figure(payload: dict[str, Any], image_path: Path, rows_to_show: int = 22) -> None:
+    """把场景总览表的首页渲染成可读的图片。"""
+
     rows = payload["scenario_overview"][:rows_to_show]
     if not rows:
         fig, ax = plt.subplots(figsize=(8, 3))

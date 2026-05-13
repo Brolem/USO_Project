@@ -1,4 +1,7 @@
-"""Structured table extraction for workbook export and visualization."""
+"""结果整理层。
+
+把求解结果整理成稳定的结构化表格，供 JSON、Excel 和绘图共用。
+"""
 
 from __future__ import annotations
 
@@ -8,6 +11,8 @@ from ..core.types import ModelArtifacts
 
 
 def _value(expression: Any) -> float:
+    """从 Gurobi 变量、表达式或普通数值中取出数值结果。"""
+
     if hasattr(expression, "X"):
         return expression.X
     if hasattr(expression, "getValue"):
@@ -20,6 +25,8 @@ def _rounded(value: float, digits: int = 6) -> float:
 
 
 def extract_design_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
+    """提取一阶段设计决策摘要。"""
+
     variables = artifacts.variables
     expressions = artifacts.expressions
 
@@ -36,6 +43,8 @@ def extract_design_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
 
 
 def extract_summary_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
+    """提取总成本、总排放等汇总指标。"""
+
     from .metrics import extract_summary_metrics
 
     metrics = extract_summary_metrics(artifacts)
@@ -65,6 +74,8 @@ def extract_summary_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
 
 
 def extract_scenario_overview_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
+    """将每个联合场景的关键结果压平成一行。"""
+
     config = artifacts.config
     scenarios = artifacts.scenarios
     variables = artifacts.variables
@@ -82,6 +93,8 @@ def extract_scenario_overview_rows(artifacts: ModelArtifacts) -> list[dict[str, 
 
     rows: list[dict[str, Any]] = []
     for scenario_id, (radiation, wind_power) in enumerate(scenarios.scenarios):
+        # 先把锅炉等重复设备的结果汇总到场景级别，
+        # 这样总览表不会因为设备维度太细而难以阅读。
         day_fuel_total = sum(
             f_fuel["daytime", boiler, scenario_id].X
             for boiler in range(config.utility.boiler_count)
@@ -129,6 +142,8 @@ def extract_scenario_overview_rows(artifacts: ModelArtifacts) -> list[dict[str, 
 
 
 def extract_fuel_flow_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
+    """提取锅炉燃料流量与锅炉蒸汽流量明细。"""
+
     config = artifacts.config
     variables = artifacts.variables
     rows: list[dict[str, Any]] = []
@@ -152,6 +167,8 @@ def extract_fuel_flow_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
 
 
 def extract_turbine_flow_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
+    """提取抽汽凝汽式蒸汽轮机流量明细。"""
+
     config = artifacts.config
     expressions = artifacts.expressions
     variables = artifacts.variables
@@ -177,6 +194,8 @@ def extract_turbine_flow_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]
 
 
 def extract_valve_flow_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
+    """提取减温减压阀流量明细。"""
+
     config = artifacts.config
     variables = artifacts.variables
     rows: list[dict[str, Any]] = []
@@ -197,6 +216,8 @@ def extract_valve_flow_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
 
 
 def extract_motor_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
+    """提取背压式蒸汽轮机/电机启停状态明细。"""
+
     config = artifacts.config
     expressions = artifacts.expressions
     variables = artifacts.variables
@@ -219,6 +240,8 @@ def extract_motor_rows(artifacts: ModelArtifacts) -> list[dict[str, Any]]:
 
 
 def extract_dashboard_payload(artifacts: ModelArtifacts) -> dict[str, list[dict[str, Any]]]:
+    """提取总览图和 Dashboard 工作表需要的数据子集。"""
+
     config = artifacts.config
     scenario_overview = extract_scenario_overview_rows(artifacts)
     probabilities = artifacts.scenarios.probabilities
@@ -228,6 +251,8 @@ def extract_dashboard_payload(artifacts: ModelArtifacts) -> dict[str, list[dict[
     for boiler in range(config.utility.boiler_count):
         day_value = 0.0
         night_value = 0.0
+        # Dashboard 展示的是期望运行水平，
+        # 因此这里按场景概率加权，而不是展示某一个单独场景。
         for scenario_id, probability in enumerate(probabilities):
             day_value += probability * variables["f_fuel"]["daytime", boiler, scenario_id].X
             night_value += probability * variables["f_fuel"]["nighttime", boiler, scenario_id].X
@@ -256,6 +281,12 @@ def extract_dashboard_payload(artifacts: ModelArtifacts) -> dict[str, list[dict[
 
 
 def build_report_payload(artifacts: ModelArtifacts) -> dict[str, Any]:
+    """组装统一导出载荷。
+
+    这份 payload 是 JSON、Excel 和图片三类产物的共同上游，
+    用来保证不同输出之间口径一致。
+    """
+
     return {
         "metadata": {
             "model_name": artifacts.config.name,
